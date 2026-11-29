@@ -164,8 +164,15 @@ pub mod escrow {
 
             msg!("Result verified. Bounty released to {}", result.worker);
         } else {
-            result.status = ResultStatus::Failed;
-            task_escrow.status = TaskStatus::Open; // Re-open for another worker
+            // Re-open for another worker. Clear the failed worker's assignment
+            // (submit_result set it) and close the result account, whose PDA is
+            // per task, so the next worker can submit. Rent goes back to the
+            // worker who paid for it.
+            task_escrow.status = TaskStatus::Open;
+            task_escrow.assigned_agent = None;
+            ctx.accounts
+                .task_result
+                .close(ctx.accounts.worker.to_account_info())?;
             msg!("Result failed Oracle verification.");
         }
 
