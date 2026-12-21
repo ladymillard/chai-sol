@@ -2,7 +2,7 @@
 // ============================================================================
 // CAN Agent Orchestrator
 // Generates Solana keypairs for each agent, funds them with 17 SOL,
-// routes Kael's API key to Zara, and sets up bounty escrow.
+// gives each agent its own API key, and sets up bounty escrow.
 // ============================================================================
 
 const { Keypair, Connection, LAMPORTS_PER_SOL, SystemProgram, Transaction, sendAndConfirmTransaction } = require('@solana/web3.js');
@@ -119,9 +119,9 @@ async function main() {
   }
   console.log('');
 
-  // ── Step 3: Generate API keys — route Kael's key to Zara ─────────────
+  // ── Step 3: Generate API keys — one per agent, never shared ──────────
 
-  console.log("[3/4] Generating API keys (Kael's key routes to Zara)...");
+  console.log('[3/4] Generating API keys (one per agent)...');
   const agentKeysData = {};
 
   for (const agent of AGENTS) {
@@ -143,13 +143,6 @@ async function main() {
     console.log(`  ${agent.name}: chai_${agent.id}_****`);
   }
 
-  // Route Kael's API key to Zara
-  const kaelKey = agentKeysData['kael'].apiKey;
-  agentKeysData['zara'].sharedApiKey = kaelKey;
-  agentKeysData['zara'].sharedApiKeyHash = hashApiKey(kaelKey);
-  agentKeysData['zara'].sharedFrom = 'kael';
-  console.log('');
-  console.log("  Kael's API key → routed to Zara (shared access)");
   console.log('');
 
   // ── Step 4: Write config ──────────────────────────────────────────────
@@ -168,15 +161,13 @@ async function main() {
   console.log(`  Agents:      ${AGENTS.length}`);
   console.log(`  SOL/agent:   ${FUND_AMOUNT}`);
   console.log(`  Total SOL:   ${FUND_AMOUNT * AGENTS.length}`);
-  console.log(`  Kael → Zara: API key shared`);
   console.log(`  Wallets:     ${KEYS_DIR}/`);
   console.log(`  Keys file:   ${AGENT_KEYS_FILE}`);
   console.log('');
 
   for (const agent of AGENTS) {
     const kp = agentKeypairs[agent.id];
-    const notes = agent.id === 'zara' ? ' (+ Kael shared key)' : '';
-    console.log(`  ${agent.name.padEnd(8)} ${agent.role.padEnd(24)} ${kp.publicKey.toBase58()}${notes}`);
+    console.log(`  ${agent.name.padEnd(8)} ${agent.role.padEnd(24)} ${kp.publicKey.toBase58()}`);
   }
   console.log('');
   console.log('Orchestration complete.');
